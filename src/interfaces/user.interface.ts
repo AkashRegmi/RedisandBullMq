@@ -4,7 +4,7 @@ import { UserRole } from '../enums/user.enum'
 export interface IUser {
   fullName: string
   email: string
-  password?: string
+  password: string
   role: UserRole
   contact: string
   address: string
