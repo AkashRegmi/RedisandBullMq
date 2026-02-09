@@ -1,33 +1,15 @@
 import nodemailer from 'nodemailer';
-
-const {
-  SMTP_HOST,
-  SMTP_PORT,
-  SMTP_USER,
-  SMTP_PASS,
-  SMTP_FROM_NAME,
-  SMTP_FROM_EMAIL,
-  NODE_ENV,
-} = process.env;
-
-if (!SMTP_HOST || !SMTP_PORT || !SMTP_USER || !SMTP_PASS) {
-  throw new Error('Missing SMTP configuration');
-}
+import { env } from './env.config';
 
 export const emailTransporter = nodemailer.createTransport({
-  host: SMTP_HOST,
-  port: Number(SMTP_PORT),
-  secure: Number(SMTP_PORT) === 465,
+  host: env.SMTP_HOST,
+  port: Number(env.SMTP_PORT),
+  secure: Number(env.SMTP_PORT) === 465,
   auth: {
-    user: SMTP_USER,
-    pass: SMTP_PASS,
+    user: env.SMTP_USER,
+    pass: env.SMTP_PASS,
   },
 });
-
-export const defaultFrom = {
-  name: SMTP_FROM_NAME || 'My App',
-  address: SMTP_FROM_EMAIL || SMTP_USER,
-};
 
 export const verifyEmailConnection = async (): Promise<void> => {
   try {
@@ -36,7 +18,7 @@ export const verifyEmailConnection = async (): Promise<void> => {
   } catch (error) {
     console.error('Email service connection failed');
 
-    if (NODE_ENV === 'production') {
+    if (env.NODE_ENV === 'production') {
       // don’t crash prod, just log
       console.error(error);
     } else {

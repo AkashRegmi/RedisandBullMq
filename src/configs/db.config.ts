@@ -1,8 +1,9 @@
+import dns from 'node:dns';
+dns.setServers(['8.8.8.8', '1.1.1.1']);
+
 import mongoose from 'mongoose';
-import { env } from './env.config';
 import { MAX_RETRIES, RETRY_DELAY } from '../utils/constant';
-
-
+import { env } from './env.config';
 
 let retryCount = 0;
 

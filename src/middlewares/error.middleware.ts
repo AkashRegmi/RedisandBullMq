@@ -19,18 +19,32 @@ export const globalErrorHandler = (
   if (err.code === 11000) {
     statusCode = 409;
     const field = Object.keys(err.keyValue)[0];
-    message = `${field} already exists`;
+    message = `${field
+      .replace(/([A-Z])/g, ' $1')
+      .replace(/^./, c => c.toUpperCase())} already exists`;
   }
 
-  // Mongoose validation error
+  // Mongoose validation error (FIXED)
   if (err.name === 'ValidationError') {
     statusCode = 400;
-    message = Object.values(err.errors)
-      .map((e: any) => e.message)
-      .join(', ');
+
+    const fields = Object.keys(err.errors).map(field =>
+      field
+        .replace(/([A-Z])/g, ' $1')
+        .replace(/^./, c => c.toUpperCase()),
+    );
+
+    if (fields.length === 1) {
+      message = `${fields[0]} is required.`;
+    } else if (fields.length === 2) {
+      message = `${fields[0]} and ${fields[1]} are required.`;
+    } else {
+      message = `${fields.slice(0, -1).join(', ')} and ${
+        fields[fields.length - 1]
+      } are required.`;
+    }
   }
 
-  // Default safe response
   res.status(statusCode).json({
     success: false,
     message,
