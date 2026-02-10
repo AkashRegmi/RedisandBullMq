@@ -1,13 +1,7 @@
 import path from 'path'
 import pug from 'pug'
-import { defaultFrom, emailTransporter } from '../../configs/email.config'
-
-interface SendTemplateEmailOptions {
-  to: string | string[]
-  subject: string
-  template: 'welcome' | 'otp' | 'reset-password'
-  context?: Record<string, any>
-}
+import { emailTransporter } from '../../configs/email.config'
+import { env } from '../../configs/env.config'
 
 class EmailService {
   private renderTemplate(template: string, context: object) {
@@ -15,14 +9,13 @@ class EmailService {
       process.cwd(),
       'src',
       'templates',
-      'email',
       `${template}.pug`,
     )
 
     return pug.renderFile(templatePath, context)
   }
 
-  async sendTemplateEmail(options: SendTemplateEmailOptions) {
+  async sendEmail(options: SendTemplateEmailOptions) {
     const { to, subject, template, context = {} } = options
 
     const html = this.renderTemplate(template, {
@@ -31,15 +24,7 @@ class EmailService {
     })
 
     await emailTransporter.sendMail({
-      from: defaultFrom,
-      to,
-      subject,
-      html,
-    })
-  }
-  sendEmail(to: string, subject: string, html: string) {
-    return emailTransporter.sendMail({
-      from: defaultFrom,
+      from: env.SMTP_USER,
       to,
       subject,
       html,

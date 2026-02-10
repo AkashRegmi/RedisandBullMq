@@ -14,3 +14,10 @@ export interface IUser {
   otpExpiry?: Date
   lastLogin?: Date
 }
+
+
+export interface IUserDocument extends IUser, Document {
+  generateOTP(): Promise<string>;
+  verifyOTP(otp: string): Promise<boolean>;
+  comparePassword(candidatePassword: string): Promise<boolean>;
+}
