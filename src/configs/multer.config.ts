@@ -1,0 +1,66 @@
+import multer from 'multer';
+import path from 'path';
+import fs from 'fs';
+import { randomUUID } from 'crypto';
+
+const MAX_FILE_SIZE = 10 * 1024 * 1024; // 10MB
+const UPLOAD_ROOT = 'uploads';
+
+const allowedMimeTypes = [
+  // images
+  'image/jpeg',
+  'image/png',
+  'image/webp',
+
+  // excel / csv
+  'application/vnd.ms-excel',
+  'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+  'text/csv',
+
+  // pdf
+  'application/pdf',
+  //video
+  'video/mp4',
+];
+
+const ensureDirExists = (dirPath: string) => {
+  if (!fs.existsSync(dirPath)) {
+    fs.mkdirSync(dirPath, { recursive: true });
+  }
+};
+
+const storage = multer.diskStorage({
+  destination: (_req, file, cb) => {
+    const baseFolder = file.mimetype.startsWith('image/')
+      ? 'images'
+      : 'files';
+
+    // 👇 field-based folder
+    const uploadPath = path.join(
+      UPLOAD_ROOT,
+      baseFolder,
+      file.fieldname,
+    );
+
+    ensureDirExists(uploadPath);
+    cb(null, uploadPath);
+  },
+
+  filename: (_req, file, cb) => {
+    const ext = path.extname(file.originalname);
+    cb(null, `${randomUUID()}${ext}`);
+  },
+});
+
+const fileFilter: multer.Options['fileFilter'] = (_req, file, cb) => {
+  if (!allowedMimeTypes.includes(file.mimetype)) {
+    return cb(new Error('Unsupported file type'));
+  }
+  cb(null, true);
+};
+
+export const multerConfig = multer({
+  storage,
+  limits: { fileSize: MAX_FILE_SIZE },
+  fileFilter,
+});
