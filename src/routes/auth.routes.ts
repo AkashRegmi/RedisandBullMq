@@ -1,15 +1,20 @@
-import { Router } from 'express'
-import { AuthController } from '../controllers/auth.controller'
+import { Router } from "express";
+import { AuthController } from "../controllers/auth.controller";
 
-import { validateRequest } from '../middlewares/validateRequest.middleware'
-import { registerCustomerSchema } from '../schemas/auth.schemas'
+import { validateRequest } from "../middlewares/validateRequest.middleware";
+import { loginSchema, registerCustomerSchema } from "../schemas/auth.schemas";
 
-const router = Router()
+const router = Router();
 
 router.post(
-  '/auth/customer/register',
+  "/auth/customer/register",
   validateRequest(registerCustomerSchema),
-  AuthController.signupCustomer,
-)
+  AuthController.register,
+);
+router.post(
+  "/auth/customer/login",
+  validateRequest(loginSchema),
+  AuthController.loginUser,
+);
 
-export default router
+export default router;
