@@ -1,12 +1,10 @@
 import bcrypt from 'bcryptjs'
 import crypto from 'crypto'
-import jwt from 'jsonwebtoken'
 import { model, Schema } from 'mongoose'
 import { ACCOUNT_STATUS } from '../enums/auth.enum'
 import { UserRole } from '../enums/user.enum'
 import { IUserDocument } from '../interfaces/user.interface'
 import { OTP_EXPIRY_TIME } from '../utils/constant'
-import { env } from 'process'
 
 const userSchema = new Schema<IUserDocument>(
   {
@@ -16,6 +14,7 @@ const userSchema = new Schema<IUserDocument>(
     role: { type: Number, enum: UserRole, required: true },
     contact: { type: String },
     address: { type: String },
+    profilePicture: { type: String },
     isVerifed: { type: Boolean, default: false },
     accountStatus: {
       type: Number,
@@ -61,16 +60,6 @@ userSchema.methods.toJSON = function () {
   const user = this.toObject()
   delete user.password
   return user
-}
-
-userSchema.methods.generateAccessAndRefreshToken = function () {
-  const payload = { id: this._id, email: this.email, role: this.role }
-  const accessToken = jwt.sign(payload, env.JWT_ACCESS_SECRET!, {
-    expiresIn: env.JWT_ACCESS_EXPIRES || '15m',
-  })
-  const refreshToken = jwt.sign(payload, process.env.JWT_REFRESH_SECRET!, {
-    expiresIn: env.JWT_REFRESH_EXPIRES || '30d',
-  })  
 }
 
 export const User = model<IUserDocument>('User', userSchema)

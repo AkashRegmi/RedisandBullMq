@@ -4,7 +4,7 @@ import { ACCOUNT_STATUS } from '../enums/auth.enum'
 import { UserRole } from '../enums/user.enum'
 import { User } from '../models/user.model'
 import { LoginDTO, RegisterCustomerDTO } from '../schemas/auth.schemas'
-import { emailService } from '../services/email/email.service'
+import { emailService } from '../services/email.service'
 import { STATUS_CODE } from '../utils/constant'
 import { AppError } from '../utils/error'
 import { sendResponse } from '../utils/response'
@@ -63,6 +63,7 @@ export const signupCustomer = async (req: Request, res: Response) => {
 export const loginUser = async (req: Request, res: Response) => {
   try {
     // 1. Validate input
+
     const data: LoginDTO = req.body
 
     // 2. Find user by email

@@ -22,6 +22,12 @@ const envSchema = z.object({
   SMTP_PASS: z.string('SMTP_PASS is required').min(1),
   JWT_ACCESS_SECRET: z.string('JWT_ACCESS_SECRET is required').min(1),
   JWT_REFRESH_SECRET: z.string('JWT_REFRESH_SECRET is required').min(1),
+  JWT_ACCESS_EXPIRES: z
+    .string('JWT_ACCESS_EXPIRES is required')
+    .default('15m'),
+  JWT_REFRESH_EXPIRES: z
+    .string('JWT_REFRESH_EXPIRES is required')
+    .default('7d'),
 })
 
 const parsedEnv = envSchema.safeParse(process.env)

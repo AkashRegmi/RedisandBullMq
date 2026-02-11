@@ -8,6 +8,7 @@ export interface IUser {
   role: UserRole
   contact: string
   address: string
+  profilePicture?: string
   isVerifed: boolean
   accountStatus: ACCOUNT_STATUS
   otp?: string
@@ -15,9 +16,8 @@ export interface IUser {
   lastLogin?: Date
 }
 
-
 export interface IUserDocument extends IUser, Document {
-  generateOTP(): Promise<string>;
-  verifyOTP(otp: string): Promise<boolean>;
-  comparePassword(candidatePassword: string): Promise<boolean>;
+  generateOTP(): Promise<string>
+  verifyOTP(otp: string): Promise<boolean>
+  comparePassword(candidatePassword: string): Promise<boolean>
 }

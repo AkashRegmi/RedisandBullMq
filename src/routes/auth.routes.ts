@@ -1,6 +1,6 @@
 import { Router } from 'express'
 import { AuthController } from '../controllers/auth.controller'
-import { authenticate } from '../middlewares/auth.middleware'
+
 import { validateRequest } from '../middlewares/validateRequest.middleware'
 import { registerCustomerSchema } from '../schemas/auth.schemas'
 
