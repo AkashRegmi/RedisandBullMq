@@ -54,16 +54,17 @@ export const globalErrorHandler = (
     } else if (fields.length === 2) {
       message = `${fields[0]} and ${fields[1]} are required.`
     } else {
-      message = `${fields.slice(0, -1).join(', ')} and ${
+      message = `${fields.slice(0, -1).join(", ")} and ${
         fields[fields.length - 1]
       } are required.`
     }
   }
 
   res.status(statusCode).json({
+    statusCode,
     success: false,
     message,
-    ...(process.env.NODE_ENV === 'development' && {
+    ...(process.env.NODE_ENV === "development" && {
       stack: err.stack,
     }),
   })

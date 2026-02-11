@@ -1,11 +1,11 @@
-import { NextFunction, Request, Response } from 'express'
-import { ZodError, ZodObject } from 'zod'
+import { NextFunction, Request, Response } from "express";
+import { ZodError, ZodObject } from "zod";
 
 type ValidationSchemas = {
-  body?: ZodObject
-  query?: ZodObject
-  params?: ZodObject
-}
+  body?: ZodObject;
+  query?: ZodObject;
+  params?: ZodObject;
+};
 
 export const validateRequest =
   (schemas: ValidationSchemas) =>
@@ -13,24 +13,24 @@ export const validateRequest =
     try {
       console.log(req.body)
       if (schemas.body) {
-        req.body = schemas.body.parse(req.body)
+        req.body = schemas.body.parse(req.body);
       }
 
       if (schemas.query) {
-        req.query = schemas.query.parse(req.query) as any
+        req.query = schemas.query.parse(req.query) as any;
       }
 
       if (schemas.params) {
-        req.params = schemas.params.parse(req.params) as any
+        req.params = schemas.params.parse(req.params) as any;
       }
 
-      next()
+      next();
     } catch (error) {
       if (error instanceof ZodError) {
         next(error)
         return
       }
 
-      next(error)
+      next(error);
     }
-  }
+  };

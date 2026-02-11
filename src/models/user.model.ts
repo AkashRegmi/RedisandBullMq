@@ -1,18 +1,25 @@
-import bcrypt from 'bcryptjs'
-import crypto from 'crypto'
-import { model, Schema } from 'mongoose'
-import { ACCOUNT_STATUS } from '../enums/auth.enum'
-import { UserRole } from '../enums/user.enum'
-import { IUserDocument } from '../interfaces/user.interface'
-import { OTP_EXPIRY_TIME } from '../utils/constant'
+import bcrypt from "bcryptjs";
+import crypto from "crypto";
+import jwt from "jsonwebtoken";
+import { model, Schema } from "mongoose";
+import { ACCOUNT_STATUS } from "../enums/auth.enum";
+import { UserRole } from "../enums/user.enum";
+import { IUserDocument } from "../interfaces/user.interface";
+import { OTP_EXPIRY_TIME } from "../utils/constant";
+import { env } from "process";
 
 const userSchema = new Schema<IUserDocument>(
   {
     fullName: { type: String, required: true },
     email: { type: String, required: true, unique: true },
     password: { type: String, select: false },
-    role: { type: Number, enum: UserRole, required: true },
-    contact: { type: String },
+    role: {
+      type: Number,
+      enum: UserRole,
+      required: true,
+      default: UserRole.CUSTOMER,
+    },
+    contact: { type: String, required: true, unique: true },
     address: { type: String },
     profilePicture: { type: String },
     isVerifed: { type: Boolean, default: false },
@@ -28,38 +35,54 @@ const userSchema = new Schema<IUserDocument>(
   {
     timestamps: true,
   },
-)
+);
 
-userSchema.pre('save', async function () {
-  if (this.isModified('password')) {
-    this.password = await bcrypt.hash(this.password, 10)
+userSchema.pre("save", async function () {
+  if (this.isModified("password")) {
+    this.password = await bcrypt.hash(this.password, 10);
   }
-})
+});
 
 userSchema.methods.generateOTP = async function () {
-  const otp = crypto.randomInt(1000, 9999).toString()
-  const hashedOtp = crypto.createHash('sha256').update(otp).digest('hex')
-  this.otp = hashedOtp
-  this.otpExpiry = new Date(Date.now() + OTP_EXPIRY_TIME)
-  await this.save()
-  return otp
-}
+  const otp = crypto.randomInt(1000, 9999).toString();
+  const hashedOtp = crypto.createHash("sha256").update(otp).digest("hex");
+  this.otp = hashedOtp;
+  this.otpExpiry = new Date(Date.now() + OTP_EXPIRY_TIME);
+  await this.save();
+  return otp;
+};
 
 userSchema.methods.verifyOTP = async function (otp: string) {
-  const hashedOtp = crypto.createHash('sha256').update(otp).digest('hex')
-  return this.otp === hashedOtp && this.otpExpiry > new Date()
-}
+  const hashedOtp = crypto.createHash("sha256").update(otp).digest("hex");
+  return this.otp === hashedOtp && this.otpExpiry > new Date();
+};
+userSchema.methods.clearOtp = function (): void {
+  this.otp = undefined;
+  this.otpExpires = undefined;
+  this.isVerified = true;
+};
+
 
 userSchema.methods.comparePassword = async function (
   candidatePassword: string,
 ): Promise<boolean> {
-  return await bcrypt.compare(candidatePassword, this.password)
-}
+  return await bcrypt.compare(candidatePassword, this.password);
+};
 
 userSchema.methods.toJSON = function () {
-  const user = this.toObject()
-  delete user.password
-  return user
-}
+  const user = this.toObject();
+  delete user.password;
+  return user;
+};
 
-export const User = model<IUserDocument>('User', userSchema)
+userSchema.methods.generateAccessAndRefreshToken = function () {
+  const payload = { id: this._id, email: this.email, role: this.role };
+  const accessToken = jwt.sign(payload, env.JWT_ACCESS_SECRET!, {
+    expiresIn: env.JWT_ACCESS_EXPIRES || "15m",
+  } as jwt.SignOptions);
+  const refreshToken = jwt.sign(payload, process.env.JWT_REFRESH_SECRET!, {
+    expiresIn: env.JWT_REFRESH_EXPIRES || "30d",
+  } as jwt.SignOptions);
+};
+
+export const User = model<IUserDocument>("User", userSchema);
