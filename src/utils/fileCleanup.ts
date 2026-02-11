@@ -13,6 +13,7 @@ const isMulterFile = (file: any): file is Express.Multer.File => {
   );
 };
 
+
 export const deleteUploadedFiles = (
   files?: MulterFile | MulterFile[] | Record<string, MulterFile[]>,
 ) => {

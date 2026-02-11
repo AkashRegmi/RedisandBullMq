@@ -63,6 +63,7 @@ export const signupCustomer = async (req: Request, res: Response) => {
 export const loginUser = async (req: Request, res: Response) => {
   try {
     // 1. Validate input
+
     const data: LoginDTO = req.body
 
     // 2. Find user by email

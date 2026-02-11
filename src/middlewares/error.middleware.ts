@@ -1,6 +1,7 @@
 import { NextFunction, Request, Response } from 'express'
-import { deleteUploadedFiles } from '../utils/fileCleanup'
 import { ZodError } from 'zod'
+import { deleteUploadedFiles } from '../utils/fileCleanup'
+import { STATUS_CODE } from '../utils/constant'
 
 export const globalErrorHandler = (
   err: any,
@@ -16,27 +17,11 @@ export const globalErrorHandler = (
   let statusCode = err.statusCode || 500
   let message = err.message || 'Something went wrong'
   if (err instanceof ZodError) {
-    const requiredFields = Array.from(
-      new Set(
-        err.issues
-          .map((e:any) => e.path[e.path.length - 1])
-          .filter(Boolean),
-      ),
-    )
 
-    const formattedFields = requiredFields.map((field:any) =>
-      field
-        .toString()
-        .replace(/([A-Z])/g, ' $1')
-        .replace(/^./, (c) => c.toUpperCase()),
-    )
-
-    const message =
-      formattedFields.length === 1
-        ? `${formattedFields[0]} is required.`
-        : `${formattedFields.slice(0, -1).join(', ')} and ${formattedFields[formattedFields.length - 1]} are required.`
+    const message = err.issues.map((issue) => issue.message)[0]
 
     return res.status(400).json({
+      statusCode:STATUS_CODE.BAD_REQUEST,
       success: false,
       message,
     })
