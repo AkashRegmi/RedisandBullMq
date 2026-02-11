@@ -1,78 +1,87 @@
-import { Server } from "socket.io";
-import { UserRole } from "../enums/user.enum";
-import { NotificationModel } from "../models/notification.model";
-import { INotification } from "../interfaces/notification.interface";
+import { Types } from 'mongoose'
+import { io } from '../configs/socket.config'
+import { UserRole } from '../enums/user.enum'
+import { INotification } from '../interfaces/notification.interface'
+import { NotificationModel } from '../models/notification.model'
+import { User } from '../models/user.model'
 
-export const createNotification = async (
-  eventName: string,
-  message: string,
-  role: UserRole,
-  userId?: string,
-) => {
-  const notification = new NotificationModel({
-    eventName,
-    
-    message,
-    role,
-    userId,
-  });
-  return notification.save();
-};
+export class NotificationService {
+  static async sendNotification(data: INotification) {
+    const notification = await NotificationModel.create({
+      ...data,
+      recipient: new Types.ObjectId(data.recipient),
+      sourceId: data.sourceId ? new Types.ObjectId(data.sourceId) : undefined,
+    })
 
-export const getNotificationsByRole = async (role: UserRole) => {
-  return NotificationModel.find({ role }).sort({ createdAt: -1 });
-};
+    // Emit to specific user room
+    io.to(data.recipient.toString()).emit('new_notification', notification)
 
-export const markNotificationRead = async (id: string) => {
-  return NotificationModel.findByIdAndUpdate(id, { read: true }, { new: true });
-};
-
-
-
-
-export const sendNotification = async (
-  io: Server,
-  options: INotification,
-): Promise<INotification> => {
-  const { eventName, message, role, userId } = options;
-
-  // Save to database
-  const notification = await NotificationModel.create({
-    title: eventName,
-    message,
-    role,
-    userId,
-  });
-
-  // Emit to role-based room
-  io.to(role as unknown as string).emit(eventName, notification);
-
-  // Emit to specific user if userId is provided
-  if (userId) {
-    io.to(userId as string).emit(eventName, notification);
+    return notification
   }
 
-  return notification;
-};
+  static async sendToRole(
+    role: UserRole,
+    data: Omit<INotification, 'recipient'>,
+  ) {
+    // Save notifications for all users of that role
+    const users = await User.find({ role })
 
-export const getNotifications = async (role?: UserRole, userId?: string) => {
-  const query: any = {};
-  if (role) query.role = role;
-  if (userId) query.userId = userId;
+    const notifications = await NotificationModel.insertMany(
+      users.map((user) => ({
+        ...data,
+        recipient: user._id,
+        recipientRole: role,
+      })),
+    )
 
-  return NotificationModel.find(query).sort({ createdAt: -1 });
-};
+    // Emit real-time to role room
+    io.to(`role_${role}`).emit('new_notification', data)
 
+    return notifications
+  }
+  static async getUserNotifications(
+    userId: string,
+    page: number,
+    limit: number,
+  ) {
+    const skip = (page - 1) * limit
 
-export const markAsRead = async (notificationId: string) => {
-  return NotificationModel.findByIdAndUpdate(notificationId, { read: true }, { new: true });
-};
+    const [notifications, total] = await Promise.all([
+      NotificationModel.find({ recipient: userId })
+        .sort({ createdAt: -1 })
+        .skip(skip)
+        .limit(limit),
+      NotificationModel.countDocuments({ recipient: userId }),
+    ])
 
+    return {
+      notifications,
+      total,
+      page,
+      totalPages: Math.ceil(total / limit),
+    }
+  }
 
-export const cleanupOldNotifications = async (days = 30) => {
-  const cutoff = new Date();
-  cutoff.setDate(cutoff.getDate() - days);
+  static async markOneAsRead(notificationId: string, userId: string) {
+    return NotificationModel.findOneAndUpdate(
+      {
+        _id: notificationId,
+        recipient: userId, // security check
+        isRead: false,
+      },
+      {
+        isRead: true,
+        readAt: new Date(),
+      },
+      { new: true },
+    )
+  }
 
-  const result = await NotificationModel.deleteMany({ createdAt: { $lt: cutoff } });
-  console.log(`Deleted ${result.deletedCount} notifications older than ${days} days`);
-};
+  static async markAsRead(notificationId: string) {
+    return NotificationModel.findByIdAndUpdate(
+      notificationId,
+      { isRead: true, readAt: new Date() },
+      { new: true },
+    )
+  }
+}

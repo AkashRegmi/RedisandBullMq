@@ -1,20 +1,42 @@
-// src/models/Notification.model.ts
-import mongoose, { Schema } from 'mongoose'
+import { Schema, model } from 'mongoose'
 import { UserRole } from '../enums/user.enum'
 import { INotification } from '../interfaces/notification.interface'
 
-const NotificationSchema: Schema = new Schema<INotification>(
+const notificationSchema = new Schema<INotification>(
   {
-    eventName: { type: String, required: true },
-    message: { type: String, required: true },
-    role: { type: Number, enum: UserRole, required: true },
-    userId: { type: Schema.Types.ObjectId, ref: 'User', required: false },
-    read: { type: Boolean, default: false },
+    eventName: {
+      type: String,
+      required: true,
+    },
+    recipient: {
+      type: Schema.Types.ObjectId,
+      ref: 'User',
+      required: true,
+    },
+    recipientRole: {
+      type: Number,
+      enum: UserRole,
+      required: true,
+    },
+    message: {
+      type: String,
+      required: true,
+    },
+    isRead: {
+      type: Boolean,
+      default: false,
+    },
+    sourceId: {
+      type: Schema.Types.ObjectId,
+    },
+    readAt: {
+      type: Date,
+    },
   },
   { timestamps: true },
 )
 
-export const NotificationModel = mongoose.model<INotification>(
+export const NotificationModel = model<INotification>(
   'Notification',
-  NotificationSchema,
+  notificationSchema,
 )

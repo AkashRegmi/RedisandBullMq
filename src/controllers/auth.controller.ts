@@ -8,6 +8,9 @@ import { emailService } from '../services/email.service'
 import { STATUS_CODE } from '../utils/constant'
 import { AppError } from '../utils/error'
 import { sendResponse } from '../utils/response'
+import { sendNotification } from './notification.controller'
+import { NotificationService } from '../services/notification.service'
+import { INotification } from '../interfaces/notification.interface'
 
 export const signupCustomer = async (req: Request, res: Response) => {
   const session = await mongoose.startSession()
@@ -46,6 +49,14 @@ export const signupCustomer = async (req: Request, res: Response) => {
         otp,
       },
     })
+
+    await NotificationService.sendNotification({
+      eventName: 'new_user',
+      message: 'New user registered',
+      recipient: user[0]._id.toString(),
+      recipientRole: user[0].role,
+      sourceId: user[0]._id.toString(),
+    } as INotification)
 
     await session.commitTransaction()
     session.endSession()

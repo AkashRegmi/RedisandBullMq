@@ -1,19 +1,26 @@
-// src/configs/socket.config.ts
-import { Server as IOServer } from 'socket.io';
-import { socketAuthMiddleware } from '../middlewares/socket.middleware';
+import { Server as HTTPServer } from 'http'
+import { Server } from 'socket.io'
 
-export const setupSocket = (io: IOServer) => {
-  io.use(socketAuthMiddleware);
+export let io: Server
+
+export const initSocket = (server: HTTPServer) => {
+  io = new Server(server, {
+    cors: {
+      origin: '*',
+    },
+  })
 
   io.on('connection', (socket) => {
-    console.log('User connected:', socket.id);
+    const user = socket.data.user // from verified JWT
+    const userId = user.id
+    const role = user.role
 
-    // Join a room for the user's role
-    const role = socket.data.user?.role;
-    if (role) socket.join(role);
+    // Join personal room
+    socket.join(userId)
 
-    socket.on('disconnect', () => {
-      console.log('User disconnected:', socket.id);
-    });
-  });
-};
+    // Join role room
+    socket.join(`role_${role}`)
+
+    console.log(`User ${userId} joined role_${role}`)
+  })
+}
