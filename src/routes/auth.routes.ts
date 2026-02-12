@@ -12,9 +12,9 @@ router.post(
   AuthController.register,
 );
 router.post(
-  "/auth/customer/login",
+  "/auth/login",
   validateRequest(loginSchema),
-  AuthController.loginUser,
+  AuthController.login,
 );
 
 export default router;

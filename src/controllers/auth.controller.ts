@@ -13,8 +13,6 @@ import { AppError } from "../utils/error";
 import { sendResponse } from "../utils/response";
 import { authService } from "../services/auth/authServices";
 import { emailService } from "../services/email.service";
-import { NotificationService } from '../services/notification.service'
-import { INotification } from '../interfaces/notification.interface'
 
 export const signupCustomer = async (req: Request, res: Response) => {
   const session = await mongoose.startSession();
@@ -55,13 +53,7 @@ export const signupCustomer = async (req: Request, res: Response) => {
     });
 
 
-    await NotificationService.sendNotification({
-      eventName: 'new_user',
-      message: 'New user registered',
-      recipient: user[0]._id.toString(),
-      recipientRole: user[0].role,
-      sourceId: user[0]._id.toString(),
-    } as INotification)
+
 
     await session.commitTransaction();
     session.endSession();
@@ -106,6 +98,7 @@ const login = async (req: Request, res: Response) => {
   try {
     const data: LoginDTO = req.body;
     const user = await authService.login(data);
+
     sendResponse({
       res,
       statusCode: STATUS_CODE.OK,
@@ -125,5 +118,4 @@ export const AuthController = {
   register,
   login,
   verifyUserOtpController,
-  login
 };
