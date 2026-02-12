@@ -1,7 +1,12 @@
-import { Router } from "express";
-import { AuthController } from "../controllers/auth.controller";
+import { Router } from 'express'
+import { AuthController } from '../controllers/auth.controller'
 
-import { validateRequest } from "../middlewares/validateRequest.middleware";
+import { authenticate } from '../middlewares/auth.middleware'
+import {
+  uploadErrorHandler,
+  uploadSingle,
+} from '../middlewares/upload.middleware'
+import { validateRequest } from '../middlewares/validateRequest.middleware'
 import {
   changePasswordSchema,
   forgotPasswordSchema,
@@ -9,68 +14,63 @@ import {
   refreshTokenSchema,
   registerCustomerSchema,
   resendOtpSchema,
+  updateEmailSchema,
   updateProfileSchema,
   verifyOtpSchema,
-} from "../schemas/auth.schemas";
-import { authenticate } from "../middlewares/auth.middleware";
-import { multerConfig } from "../configs/multer.config";
-import { STATUS_CODE } from "../utils/constant";
-import { AppError } from "../utils/error";
+} from '../schemas/auth.schemas'
 
-const router = Router();
+const router = Router()
 
 router.post(
-  "/auth/register",
+  '/auth/register',
   validateRequest(registerCustomerSchema),
   AuthController.register,
-);
-router.post("/auth/login", validateRequest(loginSchema), AuthController.login);
+)
+router.post('/auth/login', validateRequest(loginSchema), AuthController.login)
 router.post(
-  "/auth/forgot-password",
+  '/auth/forgot-password',
   validateRequest(forgotPasswordSchema),
   AuthController.forgotPassword,
-);
+)
 router.post(
-  "/auth/changePassword",
+  '/auth/changePassword',
   authenticate,
   validateRequest(changePasswordSchema),
   AuthController.changePassword,
-);
+)
 router.post(
-  "/auth/resend-otp",
+  '/auth/resend-otp',
   validateRequest(resendOtpSchema),
   AuthController.resetUserOtp,
-);
+)
 router.post(
-  "/auth/verify-otp",
+  '/auth/verify-otp',
   validateRequest(verifyOtpSchema),
   AuthController.verifyUserOtpController,
-);
+)
 router.put(
-  "/auth/update-profile",
+  '/auth/update-profile',
   authenticate,
   validateRequest(updateProfileSchema),
   AuthController.updateProfile,
-);
+)
 router.put(
-  "/auth/update-profile-image",
-  multerConfig.single("profilePicture"),
-  (req, res, next) => {
-    if (!req.file as any) {
-      throw new AppError(
-        "Please upload Profile Picture",
-        STATUS_CODE.BAD_REQUEST,
-      );
-    }
-    next();
-  },
+  '/auth/update-email',
+  authenticate,
+  validateRequest(updateEmailSchema),
+  AuthController.updateUserEmail,
+)
+router.put(
+  '/auth/update-profile-image',
+  uploadSingle('profilePicture'),
+  uploadErrorHandler,
   authenticate,
   AuthController.updateProfileImage,
-);
+)
 router.post(
-  "/auth/refresh-token",
+  '/auth/refresh-token',
   validateRequest(refreshTokenSchema),
   AuthController.refreshtoken,
-);
+)
 
-export default router;
+export default router
