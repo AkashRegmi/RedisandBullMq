@@ -61,8 +61,8 @@ userSchema.methods.verifyOTP = async function (otp: string) {
 userSchema.methods.clearOtp = function (): void {
   this.otp = undefined;
   this.otpExpiry = undefined;
-  this.isVerifed = true;
-  this.accountStatus = ACCOUNT_STATUS.ACTIVE;
+  // this.isVerifed = true;
+  // this.accountStatus = ACCOUNT_STATUS.ACTIVE;
 };
 
 userSchema.methods.comparePassword = async function (
