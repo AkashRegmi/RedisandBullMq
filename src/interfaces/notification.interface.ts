@@ -1,10 +1,12 @@
-import mongoose from "mongoose";
-import { UserRole } from "../enums/user.enum";
+import { Document, Types } from 'mongoose'
+import { UserRole } from '../enums/user.enum'
 
 export interface INotification extends Document {
-  eventName: string;
-  message: string;
-  role: number;
-  userId?: mongoose.Types.ObjectId | string;
-  read: boolean;
+  eventName: string
+  recipient: Types.ObjectId | string
+  recipientRole: UserRole
+  message: string
+  isRead: boolean
+  sourceId?: Types.ObjectId | string
+  readAt?: Date
 }

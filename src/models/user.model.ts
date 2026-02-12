@@ -12,6 +12,7 @@ const userSchema = new Schema<IUserDocument>(
   {
     fullName: { type: String, required: true },
     email: { type: String, required: true, unique: true },
+    tempEmail: { type: String },
     password: { type: String },
     role: {
       type: Number,

@@ -16,7 +16,7 @@ const findUserByEmail = async (
 ): Promise<IUserDocument | null> => {
   return await User.findOne({ email })
     .session(session || null)
-    
+
 };
 
 const findUserById = async (id: string): Promise<IUserDocument | null> => {
@@ -106,7 +106,23 @@ const checkUserUniqueness = async (
     throw error;
   }
 };
-
+export const updateUserEmailWithOtp = async (
+  userId: string,
+  email: string,
+  otp: string,
+  otpExpiry: Date
+): Promise<IUserDocument | null> => {
+  return User.findByIdAndUpdate(
+    userId,
+    {
+      email,
+      otp,
+      otpExpiry,
+      isVerifed: false,
+    },
+    { new: true }
+  );
+};
 
 export const UserRepository = {
   findUserByEmail,
@@ -115,4 +131,5 @@ export const UserRepository = {
   findUserById,
   checkUserUniqueness,
   createUser,
+  updateUserEmailWithOtp
 };

@@ -1,26 +1,25 @@
 // src/controllers/notification.controller.ts
-import { Request, Response } from 'express';
-import * as NotificationService from '../services/notification.service';
-import { Server } from 'socket.io';
-import { UserRole } from '../enums/user.enum';
-
-export const sendNotification = (io: Server) => async () => {
-  const {eventName, message, role, userId } = req.body as {
-    eventName: string;
-    message: string;
-    role: number;
-    userId?: string;
-  };
-
-  try {
-    const notification = await NotificationService.createNotification(eventName, message, role, userId);
-
-    // emit to the role room
-    io.to(role).emit(eventName, notification);
-
-  } catch (err: any) {
-    res.status(500).json({ success: false, message: err.message });
-  }
-};
+import { Request, Response } from 'express'
+import { NotificationService } from '../services/notification.service'
 
 
+export const getUserNotificationsController = async (
+  req: Request,
+  res: Response,
+) => {
+  const userId = (req as any).user.id // from auth middleware
+
+  const page = Number(req.query.page) || 1
+  const limit = Number(req.query.limit) || 10
+
+  const result = await NotificationService.getUserNotifications(
+    userId,
+    page,
+    limit,
+  )
+
+  res.status(200).json({
+    success: true,
+    ...result,
+  })
+}

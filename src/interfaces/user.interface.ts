@@ -5,6 +5,7 @@ export type UniqueUserField = "email" | "contact";
 export interface IUser {
   fullName: string;
   email: string;
+  tempEmail?: string;
   password: string;
   role: UserRole;
   contact: string;
