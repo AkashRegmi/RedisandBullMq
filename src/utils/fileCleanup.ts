@@ -13,7 +13,7 @@ export type fileDetails = {
 };
 type MulterFile = Express.Multer.File;
 export const currentDir: string = __dirname;
-
+const UPLOAD_ROOT = 'uploads';
 const isMulterFile = (file: any): file is Express.Multer.File => {
   return (
     file &&
@@ -65,53 +65,51 @@ export const deleteUploadedFiles = (
   });
 };
 
-export const deleteFilesByPath = (paths?: string | string[]) => {
-  if (!paths) return;
+ //delete the file  Usage
+//  deleteFileByName('abc.png', 'productImage');
+ export const deleteFileByName = (fileName: string, fieldName: string) => {
+  // folders to search in
+  const folders = ['images', 'files'];
 
-  const filePaths = Array.isArray(paths) ? paths : [paths];
-  console.log(filePaths)
+  for (const folder of folders) {
+    const filePath = path.join(UPLOAD_ROOT, folder, fieldName, fileName);
 
-  filePaths.forEach((path) => {
-    if (fs.existsSync(path)) {
-      fs.unlink(path, (err) => {
-        if (err) {
-          console.error('Failed to delete file:', path, err.message);
-        }
-      });
+    if (fs.existsSync(filePath)) {
+      fs.unlinkSync(filePath);
+      console.log(`Deleted: ${filePath}`);
+      return; // stop after deleting
     }
-  });
+  }
+
+  console.log('File not found in any folder');
 };
 
-export const deleteRequestFile = async (
-  file: fileDetails | string,
-  folder: string,
-  uploadedFolder: string,
-): Promise<void> => {
-  if (!file) {
-    return;
-  }
 
-  let fileName: string;
 
-  if (typeof file === "object" && "filename" in file) {
-    fileName = file.filename;
-  } else if (typeof file === "string") {
-    fileName = file;
-  } else {
-    throw new Error("Invalid file type!");
-  }
+//usages
+// deleteMultipleFiles(productImages, 'productImage')
+export const deleteMultipleFiles = async (fileUrls: string[], uploadedFolder: string) => {
+  if (!fileUrls || fileUrls.length === 0) return;
 
-  const filePath = path.resolve(
-    currentDir,
-    `../../${folder}/${uploadedFolder}/${fileName}`,
-  );
+  const folders = ['images', 'files']; // base folders
 
-  if (fs.existsSync(filePath)) {
-    fs.unlink(filePath, (err) => {
-      if (err) {
-        throw err;
+  fileUrls.forEach((fileUrl) => {
+    // Extract filename from URL or path
+    const filename = path.basename(fileUrl);
+
+    for (const folder of folders) {
+      const filePath = path.join(UPLOAD_ROOT, folder, uploadedFolder, filename);
+
+      if (fs.existsSync(filePath)) {
+        fs.unlink(filePath, (err) => {
+          if (err) {
+            console.error('Error deleting file:', filePath, err);
+          } else {
+            console.log('Deleted:', filePath);
+          }
+        });
+        break; // stop after deleting
       }
-    });
-  }
-  return;
+    }
+  });
 };

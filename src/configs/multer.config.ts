@@ -35,7 +35,7 @@ const storage = multer.diskStorage({
       ? 'images'
       : 'files';
 
-    // 👇 field-based folder
+    //  field-based folder
     const uploadPath = path.join(
       UPLOAD_ROOT,
       baseFolder,
@@ -53,10 +53,25 @@ const storage = multer.diskStorage({
 });
 
 const fileFilter: multer.Options['fileFilter'] = (_req, file, cb) => {
-  if (!allowedMimeTypes.includes(file.mimetype)) {
-    return cb(new Error('Unsupported file type'));
+  if (!allowedMimeTypes) {
+    // No rules defined → reject by default
+    const error = new Error(`No file types allowed for field "${file.fieldname}"`);
+    return cb(error);
   }
-  cb(null, true);
+  // if (!allowedMimeTypes.includes(file.mimetype)) {
+  //   //here we specify the which feild need what type of file
+  //   const error =new Error(`Unsupported file type for field "${file.fieldname}"`);
+  //   return cb(error);
+  // }
+  // cb(null, true);
+  // If allowed is '*', accept any file type
+  if ( allowedMimeTypes.includes('*') || !allowedMimeTypes.includes(file.mimetype)) {
+    const error = new Error(`Unsupported file type for field "${file.fieldname}"`);
+    return cb(error);
+  }
+
+  cb(null, true); // file is allowed
+
 };
 
 export const multerConfig = multer({
@@ -64,3 +79,13 @@ export const multerConfig = multer({
   limits: { fileSize: MAX_FILE_SIZE },
   fileFilter,
 });
+
+
+//for the usages
+  // multerConfig.single('profilePicture'), // field name
+  // multerConfig.array('app', 5), // max 5 files
+  // multerConfig.fields([
+  //   { name: 'profilePicture', maxCount: 1 },
+  //   { name: 'resume', maxCount: 1 },
+  //   { name: 'app', maxCount: 5 },
+  // ]),
