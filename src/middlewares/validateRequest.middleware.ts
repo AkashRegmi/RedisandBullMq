@@ -11,7 +11,6 @@ export const validateRequest =
   (schemas: ValidationSchemas) =>
   (req: Request, res: Response, next: NextFunction) => {
     try {
-      console.log(req.body)
       if (schemas.body) {
         req.body = schemas.body.parse(req.body);
       }
@@ -27,8 +26,8 @@ export const validateRequest =
       next();
     } catch (error) {
       if (error instanceof ZodError) {
-        next(error)
-        return
+        next(error);
+        return;
       }
 
       next(error);

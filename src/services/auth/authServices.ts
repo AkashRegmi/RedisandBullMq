@@ -1,16 +1,29 @@
 import mongoose from "mongoose";
 import {
+  ChangePasswordDTO,
+  ForgotPasswordDTO,
   LoginDTO,
+  RefreshTokenDTO,
   RegisterCustomerDTO,
+  UpdateProfileDTO,
   VerifyOtpDTO,
 } from "../../schemas/auth.schemas";
 import { UserRepository } from "../../repositories/user/user.repositories";
 import { AppError } from "../../utils/error";
-import { STATUS_CODE } from "../../utils/constant";
+import { IMAGE_BASE_URL, STATUS_CODE } from "../../utils/constant";
 import { emailService } from "../email.service";
 import { email } from "zod";
 import { generateToken } from "../../token/token.service";
 import { ACCOUNT_STATUS } from "../../enums/auth.enum";
+import bcrypt from "bcryptjs";
+import { de } from "zod/v4/locales";
+import {
+  deleteFilesByPath,
+  deleteUploadedFiles,
+} from "../../utils/fileCleanup";
+import { env } from "../../configs/env.config";
+import { JwtPayload } from "jsonwebtoken";
+import jwt from "jsonwebtoken";
 
 const registerUser = async (
   data: RegisterCustomerDTO,
@@ -131,6 +144,7 @@ const verifyInputOtp = async (data: VerifyOtpDTO) => {
   if (!user) {
     throw new AppError("User not found", STATUS_CODE.NOT_FOUND);
   }
+
   //checking the otp Expiration
   if (
     !user.otp ||
@@ -139,7 +153,8 @@ const verifyInputOtp = async (data: VerifyOtpDTO) => {
   ) {
     throw new AppError("OTP is expired or invalid", STATUS_CODE.BAD_REQUEST);
   }
-  const isValidOtp = user.verifyOTP(data.otp);
+  const isValidOtp = await user.verifyOTP(data.otp);
+
   if (!isValidOtp) {
     throw new AppError("Invalid OTP", STATUS_CODE.BAD_REQUEST);
   }
@@ -168,10 +183,12 @@ const verifyInputOtp = async (data: VerifyOtpDTO) => {
 
 const login = async (data: LoginDTO) => {
   const user = await UserRepository.findUserByEmail(data.email);
+
   if (!user) {
     throw new AppError("User not found. Please Sign Up", STATUS_CODE.NOT_FOUND);
   }
   const isValidPassword = await user.comparePassword(data.password);
+
   if (!isValidPassword) {
     throw new AppError("Invalid password", STATUS_CODE.UNAUTHORIZED);
   }
@@ -180,12 +197,10 @@ const login = async (data: LoginDTO) => {
     throw new AppError("Account is not active. Please verify your email.", 403);
   }
   const tokenPayload = {
-    user: {
-      id: user._id.toString(),
-      email: user.email,
-      role: user.role,
-      name: user.fullName,
-    },
+    id: user._id.toString(),
+    email: user.email,
+    role: user.role,
+    name: user.fullName,
   };
   const { accessToken, refreshToken } = generateToken(tokenPayload);
   return {
@@ -193,5 +208,148 @@ const login = async (data: LoginDTO) => {
     refreshToken,
   };
 };
+//thisi dfor the forgot password
+const forgotPassword = async (data: ForgotPasswordDTO) => {
+  const userExist = await UserRepository.findUserByEmail(data.email);
+  if (!userExist) {
+    throw new AppError("User not found. Please Sign Up", STATUS_CODE.NOT_FOUND);
+  }
+  const otp = await userExist.generateOTP();
+  await userExist.save();
+  await emailService.sendEmail({
+    to: userExist.email,
+    subject: "Reset your password",
+    template: "forgot-password",
+    context: {
+      otp: otp,
+      name: userExist.fullName,
+      expiryTime: userExist?.otpExpiry,
+    },
+  });
+  return {
+    message: `OTP sent to gmail ${userExist.email} successfully`,
+  };
+};
+//This is the for changino the Password
+const changePassword = async (
+  email: string,
+  data: ChangePasswordDTO,
+): Promise<void> => {
+  const user = await UserRepository.findUserByEmail(email);
+  if (!user) {
+    throw new AppError("User not found", STATUS_CODE.NOT_FOUND);
+  }
+  const isValidPassword = await user.comparePassword(data.oldPassword);
+  if (!isValidPassword) {
+    throw new AppError("Invalid password", STATUS_CODE.UNAUTHORIZED);
+  }
+  if (data.oldPassword === data.newPassword) {
+    throw new AppError(
+      "New password cannot be same as old password",
+      STATUS_CODE.BAD_REQUEST,
+    );
+  }
 
-export const authService = { registerUser, verifyInputOtp, login };
+  user.password = data.newPassword;
+  await user.save();
+};
+
+const resetUserOtp = async (email: string) => {
+  const user = await UserRepository.findUserByEmail(email);
+  if (!user) {
+    throw new AppError("User not found", STATUS_CODE.NOT_FOUND);
+  }
+  const otp = await user.generateOTP();
+  await user.save();
+  await emailService.sendEmail({
+    to: user.email,
+    subject: "Verify your email",
+    template: "otp",
+    context: {
+      otp: otp,
+      name: user.fullName,
+    },
+  });
+  return {
+    message: `OTP sent to gmail ${user.email} successfully`,
+  };
+};
+const updateProfile = async (email: string, data: UpdateProfileDTO) => {
+  const userExist = await UserRepository.findUserByEmail(email);
+  if (!userExist) {
+    throw new AppError("User not found. Please Sign Up", STATUS_CODE.NOT_FOUND);
+  }
+  if (data.fullName !== undefined) userExist.fullName = data.fullName;
+  if (data.contact !== undefined) userExist.contact = data.contact;
+  const result = await userExist.save();
+  if (!result) {
+    throw new AppError(
+      "Failed to update user",
+      STATUS_CODE.INTERNAL_SERVER_ERROR,
+    );
+  } else {
+    return {
+      message: "User updated successfully",
+    };
+  }
+};
+
+const updateProfileImage = async (email: string, file: Express.Multer.File) => {
+  const userExist = await UserRepository.findUserByEmail(email);
+  if (!userExist) {
+    throw new AppError("User not found. Please Sign Up", STATUS_CODE.NOT_FOUND);
+  }
+  const userOldImage = userExist.profilePicture?.split("/").pop();
+  console.log(userOldImage);
+  if (userOldImage) {
+    await deleteFilesByPath(userOldImage);
+  }
+  userExist.profilePicture = `${IMAGE_BASE_URL}/images/profilePicture/${file.filename}`;
+  const result = await userExist.save();
+  if (!result) {
+    throw new AppError(
+      "Failed to update user",
+      STATUS_CODE.INTERNAL_SERVER_ERROR,
+    );
+  } else {
+    return {
+      message: "User ProfileImage updated successfully",
+    };
+  }
+};
+
+const refreshUserToken = async (data: RefreshTokenDTO) => {
+  if (!data.refreshToken)
+    throw new AppError("Refresh token is required", STATUS_CODE.BAD_REQUEST);
+  try {
+    const decoded = jwt.verify(
+      data.refreshToken,
+      env.JWT_REFRESH_SECRET,
+    ) as JwtPayload;
+    const { iat, exp, ...payload } = decoded;
+    const newAccessToken = jwt.sign(payload, env.JWT_ACCESS_SECRET!, {
+      expiresIn: env.JWT_ACCESS_EXPIRES || "15m",
+    } as jwt.SignOptions);
+    const newRefreshToken = jwt.sign(payload, env.JWT_REFRESH_SECRET!, {
+      expiresIn: env.JWT_REFRESH_EXPIRES || "30d",
+    } as jwt.SignOptions);
+    return {
+      message: "Token refreshed successfully",
+      accessToken: newAccessToken,
+      refreshToken: newRefreshToken,
+    };
+  } catch (error) {
+    throw error;
+  }
+};
+export const authService = {
+  registerUser,
+  verifyInputOtp,
+  login,
+  forgotPassword,
+  changePassword,
+  resetUserOtp,
+  updateProfile,
+  updateProfileImage,
+  refreshUserToken,
+};

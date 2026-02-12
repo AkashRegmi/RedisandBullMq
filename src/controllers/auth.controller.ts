@@ -4,8 +4,13 @@ import { ACCOUNT_STATUS } from "../enums/auth.enum";
 import { UserRole } from "../enums/user.enum";
 import { User } from "../models/user.model";
 import {
+  ChangePasswordDTO,
+  ForgotPasswordDTO,
   LoginDTO,
+  RefreshTokenDTO,
   RegisterCustomerDTO,
+  ResendOtpDTO,
+  UpdateProfileDTO,
   VerifyOtpDTO,
 } from "../schemas/auth.schemas";
 
@@ -17,59 +22,10 @@ import { validateRequest } from "../middlewares/validateRequest.middleware";
 import { emailService } from "../services/email.service";
 import jwt from "jsonwebtoken";
 
-export const signupCustomer = async (req: Request, res: Response) => {
-  const session = await mongoose.startSession();
-  session.startTransaction();
-  try {
-    const data: RegisterCustomerDTO = req.body;
-
-    const existingUser = await User.findOne({ email: data.email }).session(
-      session,
-    );
-    if (existingUser) {
-      throw new AppError("User already exists", STATUS_CODE.CONFLICT);
-    }
-
-    // Create user inside the transaction
-    const user = await User.create(
-      [
-        {
-          fullName: data.fullName,
-          email: data.email,
-          password: data.password,
-          role: UserRole.CUSTOMER,
-          accountStatus: ACCOUNT_STATUS.INACTIVE,
-        },
-      ],
-      { session },
-    );
-
-    const otp = await user[0].generateOTP();
-    await emailService.sendEmail({
-      to: data.email,
-      subject: "Your OTP Code",
-      template: "otp",
-      context: {
-        name: data.fullName,
-        otp,
-      },
-    });
-
-    await session.commitTransaction();
-    session.endSession();
-
-    sendResponse({
-      res,
-      statusCode: STATUS_CODE.CREATED,
-      message: "User created",
-    });
-  } catch (error) {
-    throw error;
-  }
-};
 const register = async (req: Request, res: Response) => {
   try {
     const data: RegisterCustomerDTO = req.body;
+
     const user = await authService.registerUser(data);
     sendResponse({
       res,
@@ -93,10 +49,24 @@ const verifyUserOtpController = async (req: Request, res: Response) => {
     throw error;
   }
 };
+const forgotPassword = async (req: Request, res: Response) => {
+  try {
+    const data: ForgotPasswordDTO = req.body;
+    const user = await authService.forgotPassword(data);
+    sendResponse({
+      res,
+      statusCode: STATUS_CODE.OK,
+      message: user.message,
+    });
+  } catch (error) {
+    throw error;
+  }
+};
 
 const login = async (req: Request, res: Response) => {
   try {
     const data: LoginDTO = req.body;
+
     const user = await authService.login(data);
     sendResponse({
       res,
@@ -111,70 +81,95 @@ const login = async (req: Request, res: Response) => {
     throw error;
   }
 };
-export const loginUser = async (req: Request, res: Response) => {
+//thisis for changing the password
+const changePassword = async (req: Request, res: Response) => {
   try {
-    // 1. Validate input
-    const data: LoginDTO = req.body;
+    const data: ChangePasswordDTO = req.body;
+    const user = (req as any).user.email;
+    console.log(user);
 
-    // 2. Find user by email
-    const user = await User.findOne({ email: data.email });
-    if (!user) throw new AppError("Invalid email or password", 401);
-
-    // 3. Check password
-    const isPasswordValid = await user.comparePassword(data.password);
-    if (!isPasswordValid)
-      throw new AppError("Invalid email or password", STATUS_CODE.UNAUTHORIZED);
-
-    // 4. Check account status
-    if (user.accountStatus !== ACCOUNT_STATUS.ACTIVE) {
-      throw new AppError(
-        "Account is not active. Please verify your email.",
-        403,
-      );
-    }
-
-    // 5. Generate tokens
-    const payload = { id: user._id, email: user.email, role: user.role };
-
-    const accessToken = jwt.sign(payload, process.env.JWT_SECRET!, {
-      expiresIn: process.env.JWT_ACCESS_EXPIRES || "15m",
-    });
-
-    const refreshToken = jwt.sign(payload, process.env.JWT_REFRESH_SECRET!, {
-      expiresIn: process.env.JWT_REFRESH_EXPIRES || "7d",
-    });
-
-    // 6. Optional: Save refresh token in DB (for logout / token rotation)
-    user.refreshToken = refreshToken;
-    await user.save();
-
-    // 7. Send response
+    await authService.changePassword(user, data);
     sendResponse({
       res,
       statusCode: STATUS_CODE.OK,
-      message: "Login successful",
+      message: "Password changed successfully",
+    });
+  } catch (error) {
+    throw error;
+  }
+};
+//this is for thr reset of otp
+const resetUserOtp = async (req: Request, res: Response) => {
+  try {
+    const user = req.body.email;
+    const otp = await authService.resetUserOtp(user);
+    sendResponse({
+      res,
+      statusCode: STATUS_CODE.OK,
+      message: otp.message,
+    });
+  } catch (error) {
+    throw error;
+  }
+};
+//this is for updating the profile
+const updateProfile = async (req: Request, res: Response) => {
+  try {
+    const user = (req as any).user.email;
+    const data: UpdateProfileDTO = req.body;
+    const result = await authService.updateProfile(user, data);
+    sendResponse({
+      res,
+      statusCode: STATUS_CODE.OK,
+      message: result.message,
+    });
+  } catch (error) {
+    throw error;
+  }
+};
+
+const updateProfileImage = async (req: Request, res: Response) => {
+  try {
+    const user = (req as any).user.email;
+    const file = req.file;
+    if (!file) {
+      throw new AppError("File not found", STATUS_CODE.BAD_REQUEST);
+    }
+    const result = await authService.updateProfileImage(user, file);
+    sendResponse({
+      res,
+      statusCode: STATUS_CODE.OK,
+      message: result.message,
+    });
+  } catch (error) {
+    throw error;
+  }
+};
+const refreshtoken = async (req: Request, res: Response) => {
+  try {
+    const data: RefreshTokenDTO = req.body;
+    const token = await authService.refreshUserToken(data);
+    sendResponse({
+      res,
+      statusCode: STATUS_CODE.OK,
+      message: token.message,
       data: {
-        accessToken,
-        refreshToken,
-        user: {
-          id: user._id,
-          fullName: user.fullName,
-          email: user.email,
-          role: user.role,
-        },
+        accessToken: token.accessToken,
+        refreshToken: token.refreshToken,
       },
     });
   } catch (error) {
-    res.status(400).json({
-      success: false,
-      message: (error as Error).message,
-    });
+    throw error;
   }
 };
 export const AuthController = {
-  signupCustomer,
   register,
-  loginUser,
+  resetUserOtp,
   verifyUserOtpController,
-  login
+  login,
+  forgotPassword,
+  changePassword,
+  updateProfile,
+  updateProfileImage,
+  refreshtoken,
 };

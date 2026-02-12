@@ -2,19 +2,60 @@ import { Router } from "express";
 import { AuthController } from "../controllers/auth.controller";
 
 import { validateRequest } from "../middlewares/validateRequest.middleware";
-import { loginSchema, registerCustomerSchema } from "../schemas/auth.schemas";
+import {
+  changePasswordSchema,
+  forgotPasswordSchema,
+  loginSchema,
+  refreshTokenSchema,
+  registerCustomerSchema,
+  resendOtpSchema,
+  updateProfileSchema,
+  verifyOtpSchema,
+} from "../schemas/auth.schemas";
+import { authenticate } from "../middlewares/auth.middleware";
+import { multerConfig } from "../configs/multer.config";
 
 const router = Router();
 
 router.post(
-  "/auth/customer/register",
+  "/auth/register",
   validateRequest(registerCustomerSchema),
   AuthController.register,
 );
+router.post("/auth/login", validateRequest(loginSchema), AuthController.login);
 router.post(
-  "/auth/customer/login",
-  validateRequest(loginSchema),
-  AuthController.loginUser,
+  "/auth/forgot-password",
+  validateRequest(forgotPasswordSchema),
+  AuthController.forgotPassword,
 );
+router.post(
+  "/auth/changePassword",
+  authenticate,
+  validateRequest(changePasswordSchema),
+  AuthController.changePassword,
+);
+router.post(
+  "/auth/resend-otp",
+  validateRequest(resendOtpSchema),
+  AuthController.resetUserOtp,
+);
+router.post(
+  "/auth/verify-otp",
+  validateRequest(verifyOtpSchema),
+  AuthController.verifyUserOtpController,
+);
+router.put(
+  "/auth/update-profile",
+  authenticate,
+  validateRequest(updateProfileSchema),
+  AuthController.updateProfile,
+);
+router.put(
+  "/auth/update-profile-image",
+  multerConfig.single("profilePicture"),
+  authenticate,
+  AuthController.updateProfileImage,
+);
+router.post("/auth/refresh-token", validateRequest(refreshTokenSchema), AuthController.refreshtoken);
 
 export default router;
