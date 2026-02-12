@@ -16,11 +16,11 @@ const findUserByEmail = async (
 ): Promise<IUserDocument | null> => {
   return await User.findOne({ email })
     .session(session || null)
-    .lean();
+    
 };
 
 const findUserById = async (id: string): Promise<IUserDocument | null> => {
-  return await User.findById(id).lean();
+  return await User.findById(id);
 };
 const findUserByContact = async (
   contact: string,
@@ -28,7 +28,7 @@ const findUserByContact = async (
 ): Promise<IUserDocument | null> => {
   return await User.findOne({ contact })
     .session(session || null)
-    .lean();
+    ;
 };
 const findUserByEmailAndContact = async (
   email: string,
@@ -43,7 +43,7 @@ const findUserByEmailAndContact = async (
     ],
   })
     .session(session || null)
-    .lean();
+    ;
 };
 //Checking the user uniqueness
 const checkUserUniqueness = async (

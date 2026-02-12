@@ -12,7 +12,7 @@ const userSchema = new Schema<IUserDocument>(
   {
     fullName: { type: String, required: true },
     email: { type: String, required: true, unique: true },
-    password: { type: String, select: false },
+    password: { type: String },
     role: {
       type: Number,
       enum: UserRole,
@@ -28,8 +28,8 @@ const userSchema = new Schema<IUserDocument>(
       enum: ACCOUNT_STATUS,
       default: ACCOUNT_STATUS.INACTIVE,
     },
-    otp: { type: String, select: false },
-    otpExpiry: { type: Date, select: false },
+    otp: { type: String },
+    otpExpiry: { type: Date },
     lastLogin: { type: Date, select: false },
   },
   {
@@ -54,14 +54,15 @@ userSchema.methods.generateOTP = async function () {
 
 userSchema.methods.verifyOTP = async function (otp: string) {
   const hashedOtp = crypto.createHash("sha256").update(otp).digest("hex");
+
   return this.otp === hashedOtp && this.otpExpiry > new Date();
 };
 userSchema.methods.clearOtp = function (): void {
   this.otp = undefined;
-  this.otpExpires = undefined;
-  this.isVerified = true;
+  this.otpExpiry = undefined;
+  this.isVerifed = true;
+  this.accountStatus = ACCOUNT_STATUS.ACTIVE;
 };
-
 
 userSchema.methods.comparePassword = async function (
   candidatePassword: string,
@@ -83,6 +84,8 @@ userSchema.methods.generateAccessAndRefreshToken = function () {
   const refreshToken = jwt.sign(payload, process.env.JWT_REFRESH_SECRET!, {
     expiresIn: env.JWT_REFRESH_EXPIRES || "30d",
   } as jwt.SignOptions);
+
+  return { accessToken, refreshToken };
 };
 
 export const User = model<IUserDocument>("User", userSchema);

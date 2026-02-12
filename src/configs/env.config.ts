@@ -28,6 +28,7 @@ const envSchema = z.object({
   JWT_REFRESH_EXPIRES: z
     .string('JWT_REFRESH_EXPIRES is required')
     .default('7d'),
+    
 })
 
 const parsedEnv = envSchema.safeParse(process.env)

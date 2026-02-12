@@ -1,6 +1,7 @@
 export const OTP_EXPIRY_TIME = 10 * 60 * 1000
 export const MAX_RETRIES = 5
 export const RETRY_DELAY = 5000
+export const IMAGE_BASE_URL = "http://localhost:8008/uploads"
 
 
 
