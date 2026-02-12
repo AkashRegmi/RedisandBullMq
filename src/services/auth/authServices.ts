@@ -17,10 +17,7 @@ import { generateToken } from "../../token/token.service";
 import { ACCOUNT_STATUS } from "../../enums/auth.enum";
 import bcrypt from "bcryptjs";
 import { de } from "zod/v4/locales";
-import {
-  deleteFilesByPath,
-  deleteUploadedFiles,
-} from "../../utils/fileCleanup";
+import { deleteFileByName, deleteUploadedFiles } from "../../utils/fileCleanup";
 import { env } from "../../configs/env.config";
 import { JwtPayload } from "jsonwebtoken";
 import jwt from "jsonwebtoken";
@@ -302,7 +299,7 @@ const updateProfileImage = async (email: string, file: Express.Multer.File) => {
   const userOldImage = userExist.profilePicture?.split("/").pop();
   console.log(userOldImage);
   if (userOldImage) {
-    await deleteFilesByPath(userOldImage);
+    await deleteFileByName(userOldImage, "profilePicture");
   }
   userExist.profilePicture = `${IMAGE_BASE_URL}/images/profilePicture/${file.filename}`;
   const result = await userExist.save();
