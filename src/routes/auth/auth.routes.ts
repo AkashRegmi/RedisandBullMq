@@ -1,12 +1,5 @@
 import { Router } from 'express'
-import { AuthController } from '../controllers/auth.controller'
-
-import { authenticate } from '../middlewares/auth.middleware'
-import {
-  uploadErrorHandler,
-  uploadSingle,
-} from '../middlewares/upload.middleware'
-import { validateRequest } from '../middlewares/validateRequest.middleware'
+import { validateRequest } from '../../middlewares/validate/validateRequest.middleware'
 import {
   changePasswordSchema,
   forgotPasswordSchema,
@@ -17,7 +10,10 @@ import {
   updateEmailSchema,
   updateProfileSchema,
   verifyOtpSchema,
-} from '../schemas/auth.schemas'
+} from '../../schemas/auth/auth.schemas'
+import { AuthController } from '../../controllers/auth/auth.controller'
+import { authenticate } from '../../middlewares/auth/auth.middleware'
+import { uploadErrorHandler, uploadSingle } from '../../middlewares/upload/upload.middleware'
 
 const router = Router()
 

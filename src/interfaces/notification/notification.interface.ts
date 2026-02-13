@@ -1,5 +1,6 @@
 import { Document, Types } from 'mongoose'
-import { UserRole } from '../enums/user.enum'
+import { UserRole } from '../../enums/user/user.enum'
+
 
 export interface INotification extends Document {
   eventName: string

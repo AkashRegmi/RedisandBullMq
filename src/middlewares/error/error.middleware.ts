@@ -1,7 +1,8 @@
 import { NextFunction, Request, Response } from 'express'
 import { ZodError } from 'zod'
-import { deleteUploadedFiles } from '../utils/fileCleanup'
-import { STATUS_CODE } from '../utils/constant'
+import { deleteUploadedFiles } from '../../utils/fileCleanup'
+import { STATUS_CODE } from '../../utils/constant'
+
 
 export const globalErrorHandler = (
   err: any,

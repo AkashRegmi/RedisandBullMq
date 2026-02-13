@@ -2,11 +2,12 @@ import bcrypt from "bcryptjs";
 import crypto from "crypto";
 import jwt from "jsonwebtoken";
 import { model, Schema } from "mongoose";
-import { ACCOUNT_STATUS } from "../enums/auth.enum";
-import { UserRole } from "../enums/user.enum";
-import { IUserDocument } from "../interfaces/user.interface";
-import { OTP_EXPIRY_TIME } from "../utils/constant";
+
 import { env } from "process";
+import { UserRole } from "../../enums/user/user.enum";
+import { ACCOUNT_STATUS } from "../../enums/auth/auth.enum";
+import { OTP_EXPIRY_TIME } from "../../utils/constant";
+import { IUserDocument } from "../../interfaces/user/user.interface";
 
 const userSchema = new Schema<IUserDocument>(
   {

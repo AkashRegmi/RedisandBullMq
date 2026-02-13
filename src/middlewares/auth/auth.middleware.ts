@@ -1,9 +1,10 @@
 import { NextFunction, Request, Response } from 'express'
 import jwt from 'jsonwebtoken'
-import { JwtPayload } from '../interfaces/jwt.interface'
-import { STATUS_CODE } from '../utils/constant'
-import { AppError } from '../utils/error'
-import { env } from '../configs/env.config'
+import { STATUS_CODE } from '../../utils/constant'
+import { AppError } from '../../utils/error'
+import { JwtPayload } from '../../interfaces/jwt/jwt.interface'
+import { env } from '../../configs/env.config'
+
 
 export const authenticate = (
   req: Request,
@@ -19,12 +20,12 @@ export const authenticate = (
       )
 
     const token = authHeader.split(' ')[1]
-   
+
     if (!token)
       throw new AppError('Bearer token missing', STATUS_CODE.UNAUTHORIZED)
 
     const secret = env.JWT_ACCESS_SECRET
-   
+
     if (!secret)
       throw new AppError(
         'JWT secret not configured',
@@ -34,8 +35,8 @@ export const authenticate = (
     const decoded = jwt.verify(token, secret) as JwtPayload
 
     req.user = decoded
-    
-    
+
+
     next()
   } catch (error) {
     return res.status(401).json({

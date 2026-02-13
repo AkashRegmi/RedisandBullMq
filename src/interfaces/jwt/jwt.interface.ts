@@ -1,4 +1,5 @@
-import { UserRole } from "../enums/user.enum"
+import { UserRole } from "../../enums/user/user.enum"
+
 
 export interface JwtPayload {
   id: string

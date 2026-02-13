@@ -1,6 +1,7 @@
 import { Schema, model } from 'mongoose'
-import { UserRole } from '../enums/user.enum'
-import { INotification } from '../interfaces/notification.interface'
+import { INotification } from '../../interfaces/notification/notification.interface'
+import { UserRole } from '../../enums/user/user.enum'
+
 
 const notificationSchema = new Schema<INotification>(
   {

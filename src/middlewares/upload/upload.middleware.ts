@@ -1,5 +1,6 @@
 import { Request, Response, NextFunction } from 'express';
-import { multerConfig } from '../configs/multer.config';
+import { multerConfig } from '../../configs/multer.config';
+
 
 export const uploadSingle = (fieldName: string) =>
   multerConfig.single(fieldName);

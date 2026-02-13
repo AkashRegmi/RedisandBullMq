@@ -1,35 +1,30 @@
-import mongoose from "mongoose";
-import { email } from "zod";
+import mongoose from 'mongoose'
 import {
   IUserDocument,
   UniqueUserField,
   UserUniquenessResult,
-} from "../../interfaces/user.interface";
-import { User } from "../../models/user.model";
-import { RegisterCustomerDTO } from "../../schemas/auth.schemas";
-import { AppError } from "../../utils/error";
-import { STATUS_CODE } from "../../utils/constant";
+} from '../../interfaces/user/user.interface'
+import { RegisterCustomerDTO } from '../../schemas/auth/auth.schemas'
+import { STATUS_CODE } from '../../utils/constant'
+import { AppError } from '../../utils/error'
+import { User } from '../../models/user/user.model'
 
 const findUserByEmail = async (
   email: string,
   session?: mongoose.ClientSession,
 ): Promise<IUserDocument | null> => {
-  return await User.findOne({ email })
-    .session(session || null)
-
-};
+  return await User.findOne({ email }).session(session || null)
+}
 
 const findUserById = async (id: string): Promise<IUserDocument | null> => {
-  return await User.findById(id);
-};
+  return await User.findById(id)
+}
 const findUserByContact = async (
   contact: string,
   session?: mongoose.ClientSession,
 ): Promise<IUserDocument | null> => {
-  return await User.findOne({ contact })
-    .session(session || null)
-    ;
-};
+  return await User.findOne({ contact }).session(session || null)
+}
 const findUserByEmailAndContact = async (
   email: string,
   contact: string,
@@ -41,76 +36,71 @@ const findUserByEmailAndContact = async (
       { email }, // Email matches
       { contact }, // Contact matches
     ],
-  })
-    .session(session || null)
-    ;
-};
+  }).session(session || null)
+}
 //Checking the user uniqueness
 const checkUserUniqueness = async (
   email?: string,
   contact?: string,
 ): Promise<UserUniquenessResult> => {
-  const fields: UniqueUserField[] = [];
+  const fields: UniqueUserField[] = []
 
   if (!email && !contact) {
-    return { exists: false, fields };
+    return { exists: false, fields }
   }
 
-  const orConditions = [];
+  const orConditions = []
 
-  if (email) orConditions.push({ email });
-  if (contact) orConditions.push({ contact });
+  if (email) orConditions.push({ email })
+  if (contact) orConditions.push({ contact })
 
   const user = await User.findOne({
     $or: orConditions,
-  }).lean();
+  }).lean()
 
   if (!user) {
-    return { exists: false, fields };
+    return { exists: false, fields }
   }
 
   if (email && user.email === email) {
-    fields.push("email");
+    fields.push('email')
   }
 
   if (contact && user.contact === contact) {
-    fields.push("contact");
+    fields.push('contact')
   }
 
   return {
     exists: fields.length > 0,
     fields,
-  };
-};
+  }
+}
 //here We crate a new user
- const createUser = async (
+const createUser = async (
   data: RegisterCustomerDTO,
   session?: mongoose.ClientSession,
 ): Promise<IUserDocument> => {
   try {
     // IMPORTANT: array syntax for transactions
-    const [user] = await User.create([data], { session });
+    const [user] = await User.create([data], { session })
 
-    return user;
+    return user
   } catch (error: any) {
     // Handle duplicate key error
     if (error?.code === 11000) {
-      const field = Object.keys(error.keyPattern)[0];
+      const field = Object.keys(error.keyPattern)[0]
 
-      throw new AppError(
-        `${field} already exists`,
-        STATUS_CODE.BAD_REQUEST,
-      );
+      throw new AppError(`${field} already exists`, STATUS_CODE.BAD_REQUEST)
     }
 
-    throw error;
+    throw error
   }
-};
+}
 export const updateUserEmailWithOtp = async (
   userId: string,
   email: string,
   otp: string,
-  otpExpiry: Date
+  otpExpiry: Date,
 ): Promise<IUserDocument | null> => {
   return User.findByIdAndUpdate(
     userId,
@@ -120,9 +110,9 @@ export const updateUserEmailWithOtp = async (
       otpExpiry,
       isVerifed: false,
     },
-    { new: true }
-  );
-};
+    { new: true },
+  )
+}
 
 export const UserRepository = {
   findUserByEmail,
@@ -131,5 +121,5 @@ export const UserRepository = {
   findUserById,
   checkUserUniqueness,
   createUser,
-  updateUserEmailWithOtp
-};
+  updateUserEmailWithOtp,
+}

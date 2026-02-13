@@ -1,5 +1,5 @@
 import { Response } from "express";
-import { IApiResponse, IPagination } from "../interfaces/response.interface";
+import { IApiResponse, IPagination } from "../interfaces/response/response.interface";
 
 export const sendResponse = <T>({
   res,

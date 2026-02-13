@@ -1,7 +1,7 @@
 import jwt, { JwtPayload } from 'jsonwebtoken'
 import mongoose from 'mongoose'
 import { env } from '../../configs/env.config'
-import { ACCOUNT_STATUS } from '../../enums/auth.enum'
+import { ACCOUNT_STATUS } from '../../enums/auth/auth.enum'
 import { UserRepository } from '../../repositories/user/user.repositories'
 import {
   ChangePasswordDTO,
@@ -12,12 +12,12 @@ import {
   UpdateEmailDTO,
   UpdateProfileDTO,
   VerifyOtpDTO,
-} from '../../schemas/auth.schemas'
-import { generateToken } from '../../token/token.service'
+} from '../../schemas/auth/auth.schemas'
 import { IMAGE_BASE_URL, STATUS_CODE } from '../../utils/constant'
 import { AppError } from '../../utils/error'
 import { deleteFileByName } from '../../utils/fileCleanup'
-import { emailService } from '../email.service'
+import { generateToken } from '../token/token.service'
+import { emailService } from '../email/email.service'
 
 const registerUser = async (
   data: RegisterCustomerDTO,

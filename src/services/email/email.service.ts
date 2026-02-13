@@ -1,7 +1,7 @@
 import path from 'path'
 import pug from 'pug'
-import { emailTransporter } from '../configs/email.config'
-import { env } from '../configs/env.config'
+import { emailTransporter } from '../../configs/email.config'
+import { env } from '../../configs/env.config'
 
 class EmailService {
   private renderTemplate(template: string, context: object) {

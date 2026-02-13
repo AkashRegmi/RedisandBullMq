@@ -1,9 +1,9 @@
 import { Types } from 'mongoose'
-import { io } from '../configs/socket.config'
-import { UserRole } from '../enums/user.enum'
-import { INotification } from '../interfaces/notification.interface'
-import { NotificationModel } from '../models/notification.model'
-import { User } from '../models/user.model'
+import { INotification } from '../../interfaces/notification/notification.interface'
+import { NotificationModel } from '../../models/notification/notification.model'
+import { io } from '../../configs/socket.config'
+import { UserRole } from '../../enums/user/user.enum'
+import { User } from '../../models/user/user.model'
 
 export class NotificationService {
   static async sendNotification(data: INotification) {
