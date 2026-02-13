@@ -16,8 +16,10 @@ import {
 import { IMAGE_BASE_URL, STATUS_CODE } from '../../utils/constant'
 import { AppError } from '../../utils/error'
 import { deleteFileByName } from '../../utils/fileCleanup'
-import { generateToken } from '../token/token.service'
 import { emailService } from '../email/email.service'
+import { NotificationService } from '../notification/notification.service'
+import { generateToken } from '../token/token.service'
+import { INotification } from '../../interfaces/notification/notification.interface'
 
 const registerUser = async (
   data: RegisterCustomerDTO,
@@ -282,11 +284,20 @@ const updateProfile = async (email: string, data: UpdateProfileDTO) => {
   if (data.fullName !== undefined) userExist.fullName = data.fullName
   if (data.contact !== undefined) userExist.contact = data.contact
   const result = await userExist.save()
+  await NotificationService.sendNotification({
+ eventName: 'update_profile',
+   recipient: userExist._id,
+   recipientRole: userExist.role,
+   message: `Your profile has been updated by ${userExist.fullName}`,
+   sourceId: userExist._id
+  } as INotification)
   if (!result) {
     throw new AppError(
       'Failed to update user',
       STATUS_CODE.INTERNAL_SERVER_ERROR,
     )
+
+
   } else {
     return {
       message: 'User updated successfully',

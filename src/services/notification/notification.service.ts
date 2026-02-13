@@ -1,8 +1,8 @@
 import { Types } from 'mongoose'
-import { INotification } from '../../interfaces/notification/notification.interface'
-import { NotificationModel } from '../../models/notification/notification.model'
 import { io } from '../../configs/socket.config'
 import { UserRole } from '../../enums/user/user.enum'
+import { INotification } from '../../interfaces/notification/notification.interface'
+import { NotificationModel } from '../../models/notification/notification.model'
 import { User } from '../../models/user/user.model'
 
 export class NotificationService {
@@ -14,7 +14,7 @@ export class NotificationService {
     })
 
     // Emit to specific user room
-    io.to(data.recipient.toString()).emit('new_notification', notification)
+    io.to(data.recipient.toString()).emit(data.eventName, notification)
 
     return notification
   }
