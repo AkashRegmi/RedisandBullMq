@@ -28,7 +28,7 @@ const envSchema = z.object({
   JWT_REFRESH_EXPIRES: z
     .string('JWT_REFRESH_EXPIRES is required')
     .default('7d'),
-    
+    REDIS_URL: z.string('REDIS_URL is required').min(1),
 })
 
 const parsedEnv = envSchema.safeParse(process.env)
